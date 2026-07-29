@@ -61,7 +61,7 @@ function AuthedLayout() {
       {/* Top bar */}
       <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <Link to="/dashboard" className="flex items-center gap-2 font-black">
+          <Link to="/" className="flex items-center gap-2 font-black">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-primary glow-primary">
               <Sparkles className="h-4 w-4 text-primary-foreground" />
             </span>
