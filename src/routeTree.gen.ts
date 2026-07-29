@@ -16,6 +16,7 @@ import { Route as AuthenticatedTrilhasRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedFeedRouteImport } from './routes/_authenticated/feed'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedTrilhaSlugRouteImport } from './routes/_authenticated/trilha.$slug'
 import { Route as AuthenticatedLicaoTrilhaLicaoRouteImport } from './routes/_authenticated/licao.$trilha.$licao'
 
 const AuthRoute = AuthRouteImport.update({
@@ -52,6 +53,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTrilhaSlugRoute = AuthenticatedTrilhaSlugRouteImport.update({
+  id: '/trilha/$slug',
+  path: '/trilha/$slug',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedLicaoTrilhaLicaoRoute =
   AuthenticatedLicaoTrilhaLicaoRouteImport.update({
     id: '/licao/$trilha/$licao',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/feed': typeof AuthenticatedFeedRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/trilhas': typeof AuthenticatedTrilhasRoute
+  '/trilha/$slug': typeof AuthenticatedTrilhaSlugRoute
   '/licao/$trilha/$licao': typeof AuthenticatedLicaoTrilhaLicaoRoute
 }
 export interface FileRoutesByTo {
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/feed': typeof AuthenticatedFeedRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/trilhas': typeof AuthenticatedTrilhasRoute
+  '/trilha/$slug': typeof AuthenticatedTrilhaSlugRoute
   '/licao/$trilha/$licao': typeof AuthenticatedLicaoTrilhaLicaoRoute
 }
 export interface FileRoutesById {
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/_authenticated/feed': typeof AuthenticatedFeedRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/trilhas': typeof AuthenticatedTrilhasRoute
+  '/_authenticated/trilha/$slug': typeof AuthenticatedTrilhaSlugRoute
   '/_authenticated/licao/$trilha/$licao': typeof AuthenticatedLicaoTrilhaLicaoRoute
 }
 export interface FileRouteTypes {
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/feed'
     | '/perfil'
     | '/trilhas'
+    | '/trilha/$slug'
     | '/licao/$trilha/$licao'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/feed'
     | '/perfil'
     | '/trilhas'
+    | '/trilha/$slug'
     | '/licao/$trilha/$licao'
   id:
     | '__root__'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/_authenticated/feed'
     | '/_authenticated/perfil'
     | '/_authenticated/trilhas'
+    | '/_authenticated/trilha/$slug'
     | '/_authenticated/licao/$trilha/$licao'
   fileRoutesById: FileRoutesById
 }
@@ -176,6 +188,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/trilha/$slug': {
+      id: '/_authenticated/trilha/$slug'
+      path: '/trilha/$slug'
+      fullPath: '/trilha/$slug'
+      preLoaderRoute: typeof AuthenticatedTrilhaSlugRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/licao/$trilha/$licao': {
       id: '/_authenticated/licao/$trilha/$licao'
       path: '/licao/$trilha/$licao'
@@ -191,6 +210,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFeedRoute: typeof AuthenticatedFeedRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedTrilhasRoute: typeof AuthenticatedTrilhasRoute
+  AuthenticatedTrilhaSlugRoute: typeof AuthenticatedTrilhaSlugRoute
   AuthenticatedLicaoTrilhaLicaoRoute: typeof AuthenticatedLicaoTrilhaLicaoRoute
 }
 
@@ -199,6 +219,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFeedRoute: AuthenticatedFeedRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedTrilhasRoute: AuthenticatedTrilhasRoute,
+  AuthenticatedTrilhaSlugRoute: AuthenticatedTrilhaSlugRoute,
   AuthenticatedLicaoTrilhaLicaoRoute: AuthenticatedLicaoTrilhaLicaoRoute,
 }
 
