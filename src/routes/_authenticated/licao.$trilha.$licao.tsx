@@ -77,7 +77,15 @@ function LicaoPage() {
     return <div className="grid min-h-[50vh] place-items-center text-muted-foreground">Carregando lição…</div>;
   }
 
-  const quiz = licao.quiz as Quiz | null;
+  const rawQuiz = licao.quiz as Partial<Quiz> | null;
+  const quiz: Quiz | null =
+    rawQuiz && typeof rawQuiz.pergunta === "string" && Array.isArray(rawQuiz.opcoes)
+      ? {
+          pergunta: rawQuiz.pergunta,
+          opcoes: rawQuiz.opcoes,
+          resposta: typeof rawQuiz.resposta === "number" ? rawQuiz.resposta : 0,
+        }
+      : null;
   const cor = (licao.trilhas as any)?.cor || "#a855f7";
   const concluida = jaFeita || acertou === true;
 
