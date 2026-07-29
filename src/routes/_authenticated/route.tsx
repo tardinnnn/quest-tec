@@ -103,8 +103,10 @@ function AuthedLayout() {
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/50 bg-background/95 backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-md justify-around px-4 py-2">
           <NavItem to="/dashboard" icon={Home} label="Trilhas" />
+          <NavItem to="/arsenal" icon={Wand2} label="Arsenal" />
           <NavItem to="/feed" icon={Users} label="Feed" />
           <NavItem to="/perfil" icon={User} label="Perfil" />
+
         </div>
       </nav>
     </div>
