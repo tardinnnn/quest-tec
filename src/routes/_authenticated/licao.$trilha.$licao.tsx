@@ -163,13 +163,17 @@ function LicaoPage() {
       {/* Conteúdo teórico */}
       <Card className="animate-fade-in p-6">
         <div
-          className="prose prose-invert prose-sm max-w-none text-base leading-relaxed
-            prose-headings:font-black prose-code:rounded prose-code:bg-secondary/70 prose-code:px-1.5
+          className="prose prose-invert prose-lg max-w-none text-[17px] leading-8
+            prose-headings:font-black prose-headings:text-foreground prose-headings:tracking-tight
+            prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg prose-h2:mt-8 prose-h3:mt-6
+            prose-p:font-semibold prose-li:font-semibold
+            prose-code:rounded prose-code:bg-secondary/70 prose-code:px-1.5
             prose-code:py-0.5 prose-code:text-success prose-code:before:content-none prose-code:after:content-none
             prose-pre:rounded-xl prose-pre:border prose-pre:border-border prose-pre:bg-background prose-pre:p-4
-            prose-strong:text-foreground prose-li:marker:text-success"
+            prose-strong:text-foreground prose-strong:font-black prose-li:marker:text-success"
           dangerouslySetInnerHTML={{ __html: licao.conteudo_teorico || "" }}
         />
+
       </Card>
 
       {/* Editor de código */}
