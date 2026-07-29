@@ -277,6 +277,32 @@ export type Database = {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["subscription_tier"]
       }
+      ensure_profile: {
+        Args: never
+        Returns: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          nivel: number
+          streak_atual: number
+          streak_maximo: number
+          tier: Database["public"]["Enums"]["subscription_tier"]
+          timezone: string
+          trial_ends_at: string
+          ultimo_dia_estudo: string | null
+          updated_at: string
+          username: string
+          xp_total: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

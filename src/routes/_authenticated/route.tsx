@@ -11,6 +11,8 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw redirect({ to: "/auth" });
+    // Garante que o perfil exista (usuários criados antes do fluxo automático)
+    await (supabase as any).rpc("ensure_profile");
     return { userId: data.session.user.id };
   },
   component: AuthedLayout,
