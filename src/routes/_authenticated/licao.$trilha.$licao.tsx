@@ -165,8 +165,9 @@ function LicaoPage() {
         <div
           className="prose prose-invert prose-lg max-w-none text-[17px] leading-8
             prose-headings:font-black prose-headings:text-foreground prose-headings:tracking-tight
-            prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg prose-h2:mt-8 prose-h3:mt-6
-            prose-p:font-semibold prose-li:font-semibold
+            prose-h1:text-4xl prose-h2:text-3xl prose-h3:text-2xl prose-h4:text-xl
+            prose-h1:mb-6 prose-h2:mt-12 prose-h2:mb-4 prose-h3:mt-10 prose-h3:mb-4 prose-h4:mt-8 prose-h4:mb-3
+            prose-p:my-5 prose-p:font-semibold prose-li:font-semibold
             prose-code:rounded prose-code:bg-secondary/70 prose-code:px-1.5
             prose-code:py-0.5 prose-code:text-success prose-code:before:content-none prose-code:after:content-none
             prose-pre:rounded-xl prose-pre:border prose-pre:border-border prose-pre:bg-background prose-pre:p-4
