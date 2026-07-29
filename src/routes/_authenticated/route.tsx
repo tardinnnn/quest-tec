@@ -83,7 +83,11 @@ function AuthedLayout() {
           </div>
 
           <div className="flex items-center gap-1">
+            <Link to="/arsenal">
+              <Button size="sm" variant="ghost" title="Arsenal"><Wand2 className="h-4 w-4" /></Button>
+            </Link>
             <Link to="/perfil"><Button size="sm" variant="ghost"><User className="h-4 w-4" /></Button></Link>
+
             <Button size="sm" variant="ghost" onClick={handleSignOut}><LogOut className="h-4 w-4" /></Button>
           </div>
         </div>
