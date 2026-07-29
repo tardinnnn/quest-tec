@@ -167,11 +167,14 @@ function LicaoPage() {
             prose-headings:font-black prose-headings:text-foreground prose-headings:tracking-tight
             prose-h1:text-4xl prose-h2:text-3xl prose-h3:text-2xl prose-h4:text-xl
             prose-h1:mb-6 prose-h2:mt-12 prose-h2:mb-4 prose-h3:mt-10 prose-h3:mb-4 prose-h4:mt-8 prose-h4:mb-3
-            prose-p:my-5 prose-p:font-semibold prose-li:font-semibold
+            prose-p:my-5 prose-p:font-semibold
+            prose-ul:my-7 prose-ul:space-y-4 prose-ol:my-7 prose-ol:space-y-4
+            prose-li:my-4 prose-li:text-[19px] prose-li:leading-9 prose-li:font-semibold
             prose-code:rounded prose-code:bg-secondary/70 prose-code:px-1.5
             prose-code:py-0.5 prose-code:text-success prose-code:before:content-none prose-code:after:content-none
             prose-pre:rounded-xl prose-pre:border prose-pre:border-border prose-pre:bg-background prose-pre:p-4
-            prose-strong:text-foreground prose-strong:font-black prose-li:marker:text-success"
+            prose-strong:text-foreground prose-strong:font-black prose-strong:text-[20px] prose-li:marker:text-success
+            [&_li>b]:block [&_li>b]:text-[20px] [&_li>b]:font-black [&_li>b]:mb-1.5"
           dangerouslySetInnerHTML={{ __html: licao.conteudo_teorico || "" }}
         />
 
