@@ -1,6 +1,8 @@
 # Quest Tec
 
-ESTOU CRIANDO UM SITE NA BASE44 E QUERO UEDITA-LO AQUI
+**Acesse a plataforma:** [https://basecamp-content-crafter.lovable.app](https://basecamp-content-crafter.lovable.app)
+
+Plataforma gamificada de aprendizado de programação (NerdQuest): trilhas de fundamentos, front-end, back-end/dados, qualidade/DevOps/nuvem e mobile/UX — com editor de código executável, XP, streaks, ranking semanal, certificados e projeto integrador.
 
 This project was built with [Lovable](https://lovable.dev).
 
