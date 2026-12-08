@@ -13,6 +13,8 @@ import { nivelDaLicao } from "@/components/trilha-ui";
 import { CodeExecutor } from "@/components/code-executor";
 import { GitSimulator } from "@/components/git-simulator";
 import { ApiSimulator } from "@/components/api-simulator";
+import { CiSimulator } from "@/components/ci-simulator";
+import { DockerLab } from "@/components/docker-lab";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { normalizeQuiz } from "@/lib/quiz";
 import { exerciseForLesson } from "@/lib/curriculum";
@@ -304,6 +306,26 @@ function LicaoPage() {
           <p className="mt-2 text-xs text-muted-foreground">
             Complete o fluxo no simulador (GET lista → POST → GET item) para ganhar o XP desta aula também.
           </p>
+        </div>
+      )}
+
+      {licao.slug === "ci-cd-pipeline" && (
+        <div>
+          <h2 className="mb-3 text-xl font-black">Simulador: pipeline CI/CD</h2>
+          <Card className="overflow-hidden p-0">
+            <CiSimulator onCompleted={() => void concederXp()} />
+          </Card>
+          <p className="mt-2 text-xs text-muted-foreground">Rode o pipeline até o deploy para ganhar o XP desta aula também.</p>
+        </div>
+      )}
+
+      {licao.slug === "docker-e-containers" && (
+        <div>
+          <h2 className="mb-3 text-xl font-black">Lab: complete o Docker Compose</h2>
+          <Card className="overflow-hidden p-0">
+            <DockerLab onCompleted={() => void concederXp()} />
+          </Card>
+          <p className="mt-2 text-xs text-muted-foreground">Valide o compose com os 4 itens para ganhar o XP desta aula também.</p>
         </div>
       )}
 

@@ -148,6 +148,35 @@ export function exerciseForLesson(licao: LessonLike): CodeExercise {
       expectedOutput: "Ana",
       mission: "Decodifique o payload do token e imprima o valor do campo nome.",
     },
+    "testes-unitarios": {
+      starterCode: "function soma(a, b) {\n  return a + b;\n}\n\n// teste: se soma(2, 2) for 4, imprima \"passou\"\n",
+      expectedOutput: "passou",
+      mission: "Escreva uma asserção simples: se soma(2, 2) for igual a 4, imprima \"passou\".",
+    },
+    "web-analytics": {
+      starterCode:
+        "const impressoes = 1000;\nconst cliques = 40;\n\n// calcule o CTR (cliques / impressões * 100) com 1 casa decimal e imprima como \"4.0%\"\n",
+      expectedOutput: "4.0%",
+      mission: "Calcule a taxa de cliques (CTR) e imprima no formato \"4.0%\".",
+    },
+    "qualidade-e-performance": {
+      starterCode:
+        'const metricas = { lcp: 2.1, cls: 0.05, inp: 180 };\n\n// imprima "LCP ok" se metricas.lcp <= 2.5, senao "LCP ruim"\n',
+      expectedOutput: "LCP ok",
+      mission: "Avalie o LCP (maior pintura de conteúdo): até 2,5s é considerado bom. Imprima o veredito.",
+    },
+    "ci-cd-pipeline": {
+      starterCode: '// A missão principal desta aula está no simulador de pipeline abaixo.\nconsole.log("push → testes → build → deploy");\n',
+      mission: "Execute o pipeline completo no simulador abaixo até o deploy ficar verde.",
+    },
+    "docker-e-containers": {
+      starterCode: '// A missão principal desta aula está no lab de Docker Compose abaixo.\nconsole.log("Complete o compose e valide");\n',
+      mission: "Complete o docker-compose.yml no lab abaixo até passar nas 4 exigências.",
+    },
+    "tendencias-tech": {
+      starterCode: 'console.log("Tecnologia nova não é sinônimo de tecnologia útil");\n',
+      mission: "Reflita: o código ao lado roda, mas o exercício real é separar hype de evidência no quiz.",
+    },
     "javascript-na-web": {
       starterCode:
         'const p = document.createElement("p");\np.textContent = "Olá, DOM!";\ndocument.body.appendChild(p);\n\n// imprima o texto do parágrafo criado\n',
