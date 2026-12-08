@@ -10,8 +10,9 @@ lerna-debug.log*
 node_modules
 dist
 
-# Segredos — nunca versionar (.env.example é o único permitido)
-.env
+# Segredos reais (.env.example é o único permitido, exceto o .env do
+# projeto: só contém URL + chave publishable/anon, públicas por design e
+# protegidas por RLS — o preview do Lovable depende dele)
 .env.*
 !.env.example
 dist-ssr
