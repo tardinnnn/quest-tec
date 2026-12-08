@@ -1,5 +1,5 @@
 export type CodeExercise = {
-  language: "python" | "javascript" | "html";
+  language: "python" | "javascript" | "html" | "sql";
   fileName: string;
   starterCode: string;
   /** Saída exata esperada (trim) para o botão Verificar. Sem saída esperada, é só execução livre. */
@@ -10,6 +10,7 @@ export type CodeExercise = {
 };
 
 const HTML_SLUGS = new Set(["html-estrutura", "css-estilo", "responsivo-basico"]);
+const SQL_SLUGS = new Set(["sql-primeiros-passos", "sql-agregados"]);
 
 type LessonLike = {
   slug?: string | null;
@@ -127,6 +128,26 @@ export function exerciseForLesson(licao: LessonLike): CodeExercise {
       expectedContains: "@media",
       mission: "Adicione uma media query (@media) que reduz o título em telas estreitas.",
     },
+    "sql-primeiros-passos": {
+      starterCode: "-- Selecione o nome dos alunos com nota >= 7, em ordem alfabética\n",
+      expectedOutput: "Ana\nClara",
+      mission: "Escreva um SELECT que retorne só o nome de quem tem nota >= 7, em ordem alfabética. A tabela é alunos (id, nome, nota).",
+    },
+    "sql-agregados": {
+      starterCode: "-- Conte quantos alunos têm nota >= 7\n",
+      expectedOutput: "2",
+      mission: "Use COUNT(*) com WHERE para contar os alunos com nota >= 7.",
+    },
+    "apis-rest-conceitos": {
+      starterCode: '// A missão principal desta aula está no simulador de APIs abaixo.\nconsole.log("Simule GET /produtos e depois POST /produtos");\n',
+      mission: "Complete o fluxo no simulador de APIs: GET na lista, POST criando um item e GET em um item só.",
+    },
+    "jwt-autenticacao": {
+      starterCode:
+        'const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub21lIjoiQW5hIn0.assinatura";\n// pegue a parte do payload (a do meio), decodifique e imprima o nome\n',
+      expectedOutput: "Ana",
+      mission: "Decodifique o payload do token e imprima o valor do campo nome.",
+    },
     "javascript-na-web": {
       starterCode:
         'const p = document.createElement("p");\np.textContent = "Olá, DOM!";\ndocument.body.appendChild(p);\n\n// imprima o texto do parágrafo criado\n',
@@ -139,7 +160,8 @@ export function exerciseForLesson(licao: LessonLike): CodeExercise {
     ? byTrilhaSlug[`${trilhaSlug}:${licao.slug}`] || bySlug[licao.slug]
     : undefined;
   const isHtml = licao.linguagem === "html" || (licao.slug ? HTML_SLUGS.has(licao.slug) : false);
-  const language: CodeExercise["language"] = isHtml ? "html" : lang;
+  const isSql = licao.linguagem === "sql" || (licao.slug ? SQL_SLUGS.has(licao.slug) : false);
+  const language: CodeExercise["language"] = isSql ? "sql" : isHtml ? "html" : lang;
   const starterCode = licao.starter_code || fromSlug?.starterCode || defaultStarter(language === "javascript" ? "javascript" : "python");
   const expectedOutput = isHtml ? undefined : licao.saida_esperada || fromSlug?.expectedOutput || undefined;
   const expectedContains = isHtml ? licao.expected_contains || fromSlug?.expectedContains || undefined : undefined;
@@ -151,7 +173,8 @@ export function exerciseForLesson(licao: LessonLike): CodeExercise {
 
   return {
     language,
-    fileName: language === "python" ? "main.py" : language === "html" ? "index.html" : "main.js",
+    fileName:
+      language === "python" ? "main.py" : language === "html" ? "index.html" : language === "sql" ? "consulta.sql" : "main.js",
     starterCode,
     expectedOutput,
     expectedContains,

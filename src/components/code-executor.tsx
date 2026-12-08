@@ -3,12 +3,14 @@ import { Button } from "@/components/ui/button";
 import { CheckCircle2, CircleAlert, Loader2, Play, RotateCcw, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type CodeLanguage = "python" | "javascript" | "html";
+export type CodeLanguage = "python" | "javascript" | "html" | "sql";
 
 type RunStatus = "idle" | "running" | "done" | "passed" | "failed" | "error";
 
 const JS_TIMEOUT_MS = 8_000;
 const PY_TIMEOUT_MS = 60_000;
+const SQL_TIMEOUT_MS = 30_000;
+const SQLJS_BASE = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/";
 const PYODIDE_VERSION = "v0.26.4";
 const PYODIDE_BASE = `https://cdn.jsdelivr.net/pyodide/${PYODIDE_VERSION}/full/`;
 
@@ -52,6 +54,27 @@ function dec(arr){ return new TextDecoder().decode(arr); }
 <\/script></body></html>`;
 }
 
+function buildSqlDoc(runId: number, code: string): string {
+  return `<!doctype html><html><head><meta charset="utf-8"></head><body>
+<script src="${SQLJS_BASE}sql-wasm.js"><\/script>
+<script>
+var USER_SQL = ${JSON.stringify(code)};
+(async function(){
+  try {
+    var SQL = await initSqlJs({ locateFile: function(f){ return '${SQLJS_BASE}' + f; } });
+    var db = new SQL.Database();
+    db.exec("CREATE TABLE alunos (id INTEGER PRIMARY KEY, nome TEXT, nota REAL); INSERT INTO alunos (nome, nota) VALUES ('Ana', 8), ('Bento', 5), ('Clara', 9), ('Diego', 6);");
+    var results = db.exec(USER_SQL);
+    var lines = [];
+    results.forEach(function(r){ r.values.forEach(function(row){ lines.push(row.map(function(v){ return v === null ? 'NULL' : String(v); }).join(' | ')); }); });
+    parent.postMessage({ runId: ${runId}, type: 'result', output: lines.join('\\n') }, '*');
+  } catch (err) {
+    parent.postMessage({ runId: ${runId}, type: 'result', output: '', error: String((err && err.message) || err) }, '*');
+  }
+})();
+<\/script></body></html>`;
+}
+
 export function CodeExecutor({
   language,
   fileName,
@@ -82,7 +105,8 @@ export function CodeExecutor({
 
   const isPython = language === "python";
   const isHtml = language === "html";
-  const timeoutMs = isPython ? PY_TIMEOUT_MS : JS_TIMEOUT_MS;
+  const isSql = language === "sql";
+  const timeoutMs = isPython ? PY_TIMEOUT_MS : isSql ? SQL_TIMEOUT_MS : JS_TIMEOUT_MS;
 
   function clearTimer() {
     if (timeoutRef.current) {
@@ -153,7 +177,7 @@ export function CodeExecutor({
     pendingRef.current = { runId, verify };
     setStatus("running");
     setOutput(null);
-    setDoc(isPython ? buildPythonDoc(runId, code) : buildJsDoc(runId, code));
+    setDoc(isSql ? buildSqlDoc(runId, code) : isPython ? buildPythonDoc(runId, code) : buildJsDoc(runId, code));
     setFrameKey((k) => k + 1);
 
     clearTimer();
@@ -163,9 +187,11 @@ export function CodeExecutor({
       setDoc(null);
       setStatus("error");
       setOutput(
-        isPython
-          ? "Tempo esgotado. Loop infinito ou o Python demorou demais para carregar."
-          : "Tempo esgotado (8s). Provável loop infinito — a execução foi interrompida.",
+        isSql
+          ? "Tempo esgotado. O SQLite demorou demais para carregar."
+          : isPython
+            ? "Tempo esgotado. Loop infinito ou o Python demorou demais para carregar."
+            : "Tempo esgotado (8s). Provável loop infinito — a execução foi interrompida.",
       );
     }, timeoutMs);
   }
@@ -201,7 +227,7 @@ export function CodeExecutor({
           <span className="h-3 w-3 rounded-full bg-warning" />
           <span className="h-3 w-3 rounded-full bg-success" />
           <span className="ml-2 font-mono text-xs text-muted-foreground">
-            {fileName} · {isPython ? "Python" : isHtml ? "HTML/CSS" : "JavaScript"}
+            {fileName} · {isPython ? "Python" : isHtml ? "HTML/CSS" : isSql ? "SQL (SQLite)" : "JavaScript"}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -273,7 +299,11 @@ export function CodeExecutor({
           {running ? (
             <span className="inline-flex items-center gap-2">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              {isPython ? "Carregando o Python (Pyodide) e executando…" : "Executando no ambiente isolado…"}
+              {isPython
+                ? "Carregando o Python (Pyodide) e executando…"
+                : isSql
+                  ? "Carregando o SQLite e executando a consulta…"
+                  : "Executando no ambiente isolado…"}
             </span>
           ) : (
             <>
@@ -313,6 +343,7 @@ export function CodeExecutor({
           ? "O preview roda num iframe sem scripts, isolado desta página."
           : "O código roda num iframe isolado (sandbox sem acesso a esta página), com interrupção por tempo limite."}
         {isPython ? " Na primeira execução o Python carrega via Pyodide (pode levar alguns segundos)." : ""}
+        {isSql ? " O banco é uma SQLite em memória com a tabela alunos, só nesta aba." : ""}
       </p>
     </div>
   );

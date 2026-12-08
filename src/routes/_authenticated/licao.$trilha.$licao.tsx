@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { nivelDaLicao } from "@/components/trilha-ui";
 import { CodeExecutor } from "@/components/code-executor";
 import { GitSimulator } from "@/components/git-simulator";
+import { ApiSimulator } from "@/components/api-simulator";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { normalizeQuiz } from "@/lib/quiz";
 import { exerciseForLesson } from "@/lib/curriculum";
@@ -290,6 +291,18 @@ function LicaoPage() {
           </Card>
           <p className="mt-2 text-xs text-muted-foreground">
             Complete o fluxo no simulador (branch → commit → merge) para ganhar o XP desta aula também.
+          </p>
+        </div>
+      )}
+
+      {licao.slug === "apis-rest-conceitos" && (
+        <div>
+          <h2 className="mb-3 text-xl font-black">Simulador: requisições de API</h2>
+          <Card className="overflow-hidden p-0">
+            <ApiSimulator onCompleted={() => void concederXp()} />
+          </Card>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Complete o fluxo no simulador (GET lista → POST → GET item) para ganhar o XP desta aula também.
           </p>
         </div>
       )}
