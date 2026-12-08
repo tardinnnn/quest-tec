@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   ArrowLeft, Heart, Zap, CheckCircle2, XCircle, Lock,
-  MessageSquare, Send, Flame, CircleCheck,
+  MessageSquare, Send, Flame, CircleCheck, Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { nivelDaLicao } from "@/components/trilha-ui";
@@ -61,6 +61,25 @@ function LicaoPage() {
     },
   });
 
+  const { data: comentarios, isLoading: comentariosLoading, isError: comentariosError } = useQuery({
+    queryKey: ["comentarios", licaoId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("comentarios_licao")
+        .select("*")
+        .eq("licao_id", licaoId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data as Array<{ id: string; user_id: string; conteudo: string; username: string | null; display_name: string | null; created_at: string }>;
+    },
+  });
+
+  const { data: meuPerfil } = useQuery({
+    queryKey: ["profile", userId],
+    queryFn: async () => (await supabase.from("profiles").select("username, display_name").eq("id", userId).maybeSingle()).data,
+  });
+
   const [selected, setSelected] = useState<number | null>(null);
   const [acertou, setAcertou] = useState<boolean | null>(null);
   const [xpGanho, setXpGanho] = useState(0);
@@ -69,14 +88,31 @@ function LicaoPage() {
   const [vidas, setVidas] = useState(VIDAS_MAX);
   const [quizIndex, setQuizIndex] = useState(0);
   const [xpConcedido, setXpConcedido] = useState(false);
+  const [comentarioTxt, setComentarioTxt] = useState("");
+  const [enviandoComentario, setEnviandoComentario] = useState(false);
 
   useEffect(() => {
     setSelected(null); setAcertou(null); setXpGanho(0);
     setVidas(VIDAS_MAX); setQuizIndex(0); setXpConcedido(false);
   }, [licaoId]);
 
-  if (isLoading || !licao) {
+  if (isLoading) {
     return <div className="grid min-h-[50vh] place-items-center text-muted-foreground">Carregando lição…</div>;
+  }
+
+  if (!licao) {
+    return (
+      <div className="mx-auto max-w-md py-16 text-center">
+        <p className="text-xl font-black">Lição não encontrada</p>
+        <p className="mb-5 mt-1 text-sm text-muted-foreground">O endereço pode estar errado ou a lição foi removida.</p>
+        <button
+          onClick={() => navigate({ to: "/trilhas" })}
+          className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" /> Voltar para as trilhas
+        </button>
+      </div>
+    );
   }
 
   const quizzes = normalizeQuiz(licao.quiz);
@@ -130,6 +166,35 @@ function LicaoPage() {
     setQuizIndex((i) => i + 1);
     setSelected(null);
     setAcertou(null);
+  }
+
+  async function enviarComentario() {
+    const txt = comentarioTxt.trim();
+    if (!txt || enviandoComentario) return;
+    setEnviandoComentario(true);
+    const { error } = await (supabase as any).from("comentarios_licao").insert({
+      user_id: userId,
+      licao_id: licaoId,
+      conteudo: txt,
+      username: meuPerfil?.username ?? "aluno",
+      display_name: meuPerfil?.display_name ?? meuPerfil?.username ?? "Aluno",
+    });
+    setEnviandoComentario(false);
+    if (error) {
+      toast.error("Não foi possível comentar agora.");
+      return;
+    }
+    setComentarioTxt("");
+    qc.invalidateQueries({ queryKey: ["comentarios", licaoId] });
+  }
+
+  async function apagarComentario(id: string) {
+    const { error } = await (supabase as any).from("comentarios_licao").delete().eq("id", id).eq("user_id", userId);
+    if (error) {
+      toast.error("Não foi possível apagar o comentário.");
+      return;
+    }
+    qc.invalidateQueries({ queryKey: ["comentarios", licaoId] });
   }
 
   return (
@@ -309,18 +374,68 @@ function LicaoPage() {
       {/* Discussão */}
       <Card className="p-6">
         <h3 className="mb-4 flex items-center gap-2 font-black text-success">
-          <MessageSquare className="h-4 w-4" /> Discussão (0)
+          <MessageSquare className="h-4 w-4" /> Discussão ({comentarios?.length ?? 0})
         </h3>
-        <div className="relative">
-          <textarea
-            placeholder="Compartilhe uma solução alternativa, otimização ou tire uma dúvida..."
-            className="min-h-[64px] w-full resize-none rounded-xl border border-border bg-secondary/40 p-3 pr-14 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/50"
-          />
-          <button className="absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-lg bg-success/20 text-success transition hover:bg-success/30">
-            <Send className="h-4 w-4" />
-          </button>
-        </div>
-        <p className="mt-6 text-center text-sm text-muted-foreground">Seja o primeiro a discutir esta aula!</p>
+        {comentariosError ? (
+          <p className="text-sm text-muted-foreground">A discussão desta aula fica disponível em breve.</p>
+        ) : (
+          <>
+            <div className="relative">
+              <textarea
+                value={comentarioTxt}
+                onChange={(e) => setComentarioTxt(e.target.value)}
+                maxLength={500}
+                placeholder="Compartilhe uma solução alternativa, otimização ou tire uma dúvida..."
+                className="min-h-[64px] w-full resize-none rounded-xl border border-border bg-secondary/40 p-3 pr-14 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/50"
+              />
+              <button
+                type="button"
+                onClick={enviarComentario}
+                disabled={!comentarioTxt.trim() || enviandoComentario}
+                aria-label="Enviar comentário"
+                className="absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-lg bg-success/20 text-success transition hover:bg-success/30 disabled:opacity-40"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              {comentariosLoading && <p className="text-center text-sm text-muted-foreground">Carregando comentários…</p>}
+              {!comentariosLoading && (comentarios?.length ?? 0) === 0 && (
+                <p className="text-center text-sm text-muted-foreground">Seja o primeiro a discutir esta aula!</p>
+              )}
+              {comentarios?.map((c) => (
+                <div key={c.id} className="border-t border-border/60 pt-3">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold">
+                      {c.display_name || c.username || "Aluno"}{" "}
+                      <span className="font-normal text-muted-foreground">
+                        ·{" "}
+                        {new Date(c.created_at).toLocaleString("pt-BR", {
+                          day: "2-digit",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </p>
+                    {c.user_id === userId && (
+                      <button
+                        type="button"
+                        onClick={() => apagarComentario(c.id)}
+                        aria-label="Apagar comentário"
+                        className="text-muted-foreground transition hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed">{c.conteudo}</p>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </Card>
 
       {showXpBurst && (

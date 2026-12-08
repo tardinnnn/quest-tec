@@ -33,6 +33,7 @@ export const Route = createFileRoute("/_authenticated/arsenal")({
 type Resultado = { criouTrilha: boolean; trilhaSlug: string; trilhaTitulo: string; licoes: string[] };
 
 function ArsenalPage() {
+  const { userId } = Route.useRouteContext();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const gerar = useServerFn(gerarConteudoArsenal);
@@ -42,6 +43,12 @@ function ArsenalPage() {
   const [quantidade, setQuantidade] = useState(4);
   const [loading, setLoading] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+
+  const { data: roles } = useQuery({
+    queryKey: ["roles", userId],
+    queryFn: async () => (await supabase.from("user_roles").select("role").eq("user_id", userId)).data ?? [],
+  });
+  const isAdmin = (roles ?? []).some((r: any) => r.role === "admin");
 
   const { data: trilhas } = useQuery({
     queryKey: ["trilhas"],
@@ -78,6 +85,17 @@ function ArsenalPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (roles !== undefined && !isAdmin) {
+    return (
+      <Card className="p-6 text-center">
+        <h1 className="mb-2 text-xl font-black">Acesso restrito</h1>
+        <p className="text-sm text-muted-foreground">
+          O Arsenal gera conteúdo com IA e é reservado à equipe. Seus estudos continuam normalmente nas trilhas.
+        </p>
+      </Card>
+    );
   }
 
   return (

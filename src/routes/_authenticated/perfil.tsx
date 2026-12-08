@@ -23,7 +23,7 @@ function xpAcumulado(nivel: number) {
 function PerfilPage() {
   const { userId } = Route.useRouteContext();
 
-  const { data: profile } = useQuery({
+  const { data: profile, isLoading: perfilLoading } = useQuery({
     queryKey: ["profile", userId],
     queryFn: async () => (await supabase.from("profiles").select("*").eq("id", userId).maybeSingle()).data,
   });
@@ -36,7 +36,14 @@ function PerfilPage() {
     },
   });
 
-  if (!profile) return null;
+  if (perfilLoading) return <p className="py-10 text-center text-muted-foreground">Carregando perfil…</p>;
+  if (!profile)
+    return (
+      <Card className="p-6 text-center">
+        <p className="font-bold">Perfil não encontrado</p>
+        <p className="mt-1 text-sm text-muted-foreground">Tente sair e entrar novamente. Se persistir, fale com a equipe.</p>
+      </Card>
+    );
 
   const xpBase = xpAcumulado(profile.nivel);
   const xpNoNivel = profile.xp_total - xpBase;

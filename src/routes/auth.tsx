@@ -32,6 +32,14 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+function friendlyAuthError(message: string): string {
+  if (/email not confirmed/i.test(message)) return "Confirme seu e-mail antes de entrar — verificamos sua caixa de entrada (e a pasta de spam).";
+  if (/invalid login credentials/i.test(message)) return "E-mail ou senha inválidos.";
+  if (/already registered|already exists/i.test(message)) return "Este e-mail já tem conta. Tente entrar.";
+  if (/password should be/i.test(message)) return "Senha fraca demais. Use pelo menos 6 caracteres.";
+  return message;
+}
+
 function AuthPage() {
   const { mode } = Route.useSearch();
   const navigate = useNavigate();
@@ -56,7 +64,7 @@ function AuthPage() {
         }).safeParse({ email, password, username });
         if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
 
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email, password,
           options: {
             emailRedirectTo: `${window.location.origin}/dashboard`,
@@ -64,6 +72,12 @@ function AuthPage() {
           },
         });
         if (error) throw error;
+        if (!data.session) {
+          // Confirmação de e-mail ligada: ainda não há sessão — não fingir sucesso de login.
+          toast.info("Conta criada! Confirme o e-mail que enviamos para você, depois entre com sua senha.");
+          setTab("signin");
+          return;
+        }
         toast.success("🎉 Conta criada! Seu teste de 7 dias começou.");
         navigate({ to: "/dashboard" });
       } else {
@@ -73,7 +87,7 @@ function AuthPage() {
         navigate({ to: "/dashboard" });
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro de autenticação");
+      toast.error(err instanceof Error ? friendlyAuthError(err.message) : "Erro de autenticação");
     } finally {
       setLoading(false);
     }

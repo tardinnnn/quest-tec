@@ -20,7 +20,7 @@ function TrilhaPage() {
   const { slug } = Route.useParams();
   const { userId } = Route.useRouteContext();
 
-  const { data: trilha } = useQuery({
+  const { data: trilha, isLoading: trilhaLoading, isError: trilhaError } = useQuery({
     queryKey: ["trilha", slug],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -51,7 +51,17 @@ function TrilhaPage() {
     queryFn: async () => (await supabase.from("profiles").select("*").eq("id", userId).maybeSingle()).data,
   });
 
-  if (!trilha) return null;
+  if (trilhaLoading) return <p className="py-10 text-center text-muted-foreground">Carregando trilha…</p>;
+  if (trilhaError || !trilha)
+    return (
+      <Card className="p-6 text-center">
+        <p className="font-black">Trilha não encontrada</p>
+        <p className="mb-4 mt-1 text-sm text-muted-foreground">O endereço pode estar errado ou a trilha foi desativada.</p>
+        <Link to="/trilhas" className="inline-flex items-center gap-1 text-sm font-semibold text-success hover:underline">
+          <ArrowLeft className="h-4 w-4" /> Voltar para as trilhas
+        </Link>
+      </Card>
+    );
 
   const podePremium =
     profile?.tier === "premium" ||
@@ -93,7 +103,7 @@ function TrilhaPage() {
               trilhaTitulo={trilha.titulo}
               licao={l}
               index={i}
-              state={bloqueado ? "premium" : done ? "done" : !anteriorFeita ? "locked" : "open"}
+              state={done ? "done" : bloqueado ? "premium" : !anteriorFeita ? "locked" : "open"}
             />
           );
         })}

@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,11 +9,17 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
+    // Sem redirect aqui: redirecionar durante o carregamento do match faz o
+    // cliente montar a árvore do /auth sobre o placeholder SSR (hidratação
+    // #418). O guard visual fica no AuthedLayout (renderiza null até
+    // confirmar a sessão no efeito, igual ao servidor).
+    if (typeof window === "undefined") return { userId: "" };
     const { data } = await supabase.auth.getSession();
-    if (!data.session) throw redirect({ to: "/auth" });
-    // Garante que o perfil exista (usuários criados antes do fluxo automático)
-    await (supabase as any).rpc("ensure_profile");
-    return { userId: data.session.user.id };
+    if (data.session) {
+      // Garante que o perfil exista (usuários criados antes do fluxo automático)
+      await (supabase as any).rpc("ensure_profile");
+    }
+    return { userId: data.session?.user.id ?? "" };
   },
   component: AuthedLayout,
 });
@@ -26,6 +32,7 @@ function AuthedLayout() {
 
   const { data: profile } = useQuery({
     queryKey: ["profile", userId],
+    enabled: !!userId,
     queryFn: async () => {
       const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
       if (error) throw error;
@@ -33,7 +40,28 @@ function AuthedLayout() {
     },
   });
 
-  useEffect(() => setReady(true), []);
+  const { data: roles } = useQuery({
+    queryKey: ["roles", userId],
+    enabled: !!userId,
+    queryFn: async () => (await supabase.from("user_roles").select("role").eq("user_id", userId)).data ?? [],
+  });
+  const isAdmin = (roles ?? []).some((r: any) => r.role === "admin");
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      if (!data.session) navigate({ to: "/auth", search: { mode: "signin" }, replace: true });
+      else setReady(true);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) navigate({ to: "/auth", search: { mode: "signin" }, replace: true });
+    });
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [navigate]);
 
   async function handleSignOut() {
     await qc.cancelQueries();
@@ -57,6 +85,10 @@ function AuthedLayout() {
       });
     }
   }, [profile, trialActive, userId, qc, ready]);
+
+  // Igual ao servidor (ssr:false renderiza o fallback) até a sessão ser
+  // confirmada no efeito — sem isso, hidratação diverge ou vaza conteúdo logado.
+  if (!ready) return null;
 
   return (
     <div className="min-h-screen pb-24 md:pb-0">
@@ -83,9 +115,11 @@ function AuthedLayout() {
           </div>
 
           <div className="flex items-center gap-1">
-            <Link to="/arsenal">
-              <Button size="sm" variant="ghost" title="Arsenal"><Wand2 className="h-4 w-4" /></Button>
-            </Link>
+            {isAdmin && (
+              <Link to="/arsenal">
+                <Button size="sm" variant="ghost" title="Arsenal"><Wand2 className="h-4 w-4" /></Button>
+              </Link>
+            )}
             <Link to="/perfil"><Button size="sm" variant="ghost"><User className="h-4 w-4" /></Button></Link>
 
             <Button size="sm" variant="ghost" onClick={handleSignOut}><LogOut className="h-4 w-4" /></Button>
@@ -107,7 +141,7 @@ function AuthedLayout() {
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/50 bg-background/95 backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-md justify-around px-4 py-2">
           <NavItem to="/dashboard" icon={Home} label="Trilhas" />
-          <NavItem to="/arsenal" icon={Wand2} label="Arsenal" />
+          {isAdmin && <NavItem to="/arsenal" icon={Wand2} label="Arsenal" />}
           <NavItem to="/feed" icon={Users} label="Feed" />
           <NavItem to="/perfil" icon={User} label="Perfil" />
 

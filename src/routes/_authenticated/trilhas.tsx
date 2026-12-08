@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_authenticated/trilhas")({
 });
 
 function TrilhasPage() {
-  const { data: trilhas } = useQuery({
+  const { data: trilhas, isLoading, isError } = useQuery({
     queryKey: ["trilhas"],
     queryFn: async () => {
       const { data, error } = await supabase.from("trilhas").select("*").eq("ativo", true).order("ordem");
@@ -29,6 +29,15 @@ function TrilhasPage() {
       <h1 className="flex items-center gap-2 text-2xl font-black">
         <BookOpen className="h-6 w-6 text-success" /> Suas Trilhas
       </h1>
+      {isLoading && <p className="py-8 text-center text-sm text-muted-foreground">Carregando trilhas…</p>}
+      {isError && (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          Não foi possível carregar as trilhas agora. Recarregue a página.
+        </p>
+      )}
+      {!isLoading && !isError && (trilhas?.length ?? 0) === 0 && (
+        <p className="py-8 text-center text-sm text-muted-foreground">Nenhuma trilha disponível ainda. Volte em breve!</p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {trilhas?.map((t: any) => <TrilhaCard key={t.id} trilha={t} />)}
       </div>

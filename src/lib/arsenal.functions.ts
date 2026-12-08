@@ -101,6 +101,13 @@ export const gerarConteudoArsenal = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => inputSchema.parse(raw))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
+    // Arsenal gera conteúdo com service role e consome créditos de IA: só admins.
+    const userId = (context as any).userId as string;
+    const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+      _user_id: userId,
+      _role: "admin",
+    });
+    if (roleError || !isAdmin) throw new Error("Acesso restrito a administradores.");
 
     const { data: trilhas, error: errT } = await supabase
       .from("trilhas")
