@@ -58,12 +58,12 @@ RETURNS TABLE (
 )
 LANGUAGE SQL STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT
-    p.id,
-    p.username,
-    p.display_name,
-    p.nivel,
-    COALESCE(SUM(xe.xp), 0)::BIGINT,
-    COUNT(DISTINCT xe.atividade_ref) FILTER (WHERE xe.atividade_tipo = 'licao_completa')::BIGINT
+    p.id AS user_id,
+    p.username AS username,
+    p.display_name AS display_name,
+    p.nivel AS nivel,
+    COALESCE(SUM(xe.xp), 0)::BIGINT AS xp_semana,
+    COUNT(DISTINCT xe.atividade_ref) FILTER (WHERE xe.atividade_tipo = 'licao_completa')::BIGINT AS licoes_semana
   FROM public.profiles p
   LEFT JOIN public.xp_events xe
     ON xe.user_id = p.id
