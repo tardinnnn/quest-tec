@@ -18,7 +18,7 @@ type Gerado = {
     tipo: "teoria" | "quiz" | "codigo";
     conteudo_teorico: string;
     xp_recompensa: number;
-    quiz: null | { pergunta: string; opcoes: string[]; correta: number; explicacao?: string }[];
+    quiz: null | { pergunta: string; opcoes: string[]; resposta: number; explicacao?: string }[];
   }>;
 };
 
@@ -65,7 +65,7 @@ Responda SOMENTE com JSON válido (sem markdown) neste formato:
       "tipo": "teoria" | "quiz" | "codigo",
       "conteudo_teorico": "HTML simples com <h3>, <p>, <ul>, <li>, <pre><code>. Conteúdo denso, didático, com exemplos. Mínimo 1200 caracteres.",
       "xp_recompensa": 10,
-      "quiz": [ { "pergunta": "...", "opcoes": ["a","b","c","d"], "correta": 0, "explicacao": "..." } ]
+      "quiz": [ { "pergunta": "...", "opcoes": ["a","b","c","d"], "resposta": 0, "explicacao": "..." } ]
     }
   ]
 }

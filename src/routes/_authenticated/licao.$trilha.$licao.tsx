@@ -5,11 +5,15 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
-  ArrowLeft, Heart, Zap, CheckCircle2, XCircle, Play, Lock,
+  ArrowLeft, Heart, Zap, CheckCircle2, XCircle, Lock,
   MessageSquare, Send, Flame, CircleCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { nivelDaLicao } from "@/components/trilha-ui";
+import { CodeExecutor } from "@/components/code-executor";
+import { sanitizeHtml } from "@/lib/sanitize";
+import { normalizeQuiz } from "@/lib/quiz";
+import { exerciseForLesson } from "@/lib/curriculum";
 
 export const Route = createFileRoute("/_authenticated/licao/$trilha/$licao")({
   head: () => ({
@@ -20,8 +24,6 @@ export const Route = createFileRoute("/_authenticated/licao/$trilha/$licao")({
   }),
   component: LicaoPage,
 });
-
-type Quiz = { pergunta: string; opcoes: string[]; resposta: number };
 
 const VIDAS_MAX = 5;
 
@@ -64,39 +66,27 @@ function LicaoPage() {
   const [nivelSubiu, setNivelSubiu] = useState(false);
   const [showXpBurst, setShowXpBurst] = useState(false);
   const [vidas, setVidas] = useState(VIDAS_MAX);
-  const [codigo, setCodigo] = useState("# Escreva seu código abaixo\n");
-  const [saida, setSaida] = useState<string | null>(null);
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [xpConcedido, setXpConcedido] = useState(false);
 
   useEffect(() => {
     setSelected(null); setAcertou(null); setXpGanho(0);
-    setVidas(VIDAS_MAX); setSaida(null);
-    setCodigo("# Escreva seu código abaixo\n");
+    setVidas(VIDAS_MAX); setQuizIndex(0); setXpConcedido(false);
   }, [licaoId]);
 
   if (isLoading || !licao) {
     return <div className="grid min-h-[50vh] place-items-center text-muted-foreground">Carregando lição…</div>;
   }
 
-  const rawQuiz = licao.quiz as Partial<Quiz> | null;
-  const quiz: Quiz | null =
-    rawQuiz && typeof rawQuiz.pergunta === "string" && Array.isArray(rawQuiz.opcoes)
-      ? {
-          pergunta: rawQuiz.pergunta,
-          opcoes: rawQuiz.opcoes,
-          resposta: typeof rawQuiz.resposta === "number" ? rawQuiz.resposta : 0,
-        }
-      : null;
+  const quizzes = normalizeQuiz(licao.quiz);
+  const quiz = quizzes[quizIndex] ?? null;
+  const isLastQuiz = quizIndex >= quizzes.length - 1;
+  const exercise = exerciseForLesson(licao as any);
   const cor = (licao.trilhas as any)?.cor || "#a855f7";
-  const concluida = jaFeita || acertou === true;
+  const concluida = jaFeita || xpConcedido;
 
-  async function checarResposta() {
-    if (selected === null || !quiz || !licao) return;
-    const ok = selected === quiz.resposta;
-    setAcertou(ok);
-    if (!ok) {
-      setVidas((v) => Math.max(0, v - 1));
-      return;
-    }
+  async function concederXp() {
+    if (xpConcedido || !licao) return;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const { data, error } = await supabase.rpc("conceder_xp", {
       _atividade_tipo: "licao_completa",
@@ -106,16 +96,39 @@ function LicaoPage() {
     });
     if (error) { toast.error(error.message); return; }
     const row = data?.[0];
+    setXpConcedido(true);
     if (row) {
       setXpGanho(row.xp_ganho);
-      setNivelSubiu(row.subiu_nivel);
-      setShowXpBurst(true);
-      setTimeout(() => setShowXpBurst(false), 1500);
+      if (row.xp_ganho > 0) {
+        setShowXpBurst(true);
+        setTimeout(() => setShowXpBurst(false), 1500);
+      }
       if (row.subiu_nivel) toast.success(`🚀 Nível ${row.nivel_novo}!`, { duration: 4000 });
       qc.invalidateQueries({ queryKey: ["profile"] });
       qc.invalidateQueries({ queryKey: ["xp_events"] });
       qc.invalidateQueries({ queryKey: ["licao_feita"] });
     }
+  }
+
+  function checarResposta() {
+    if (selected === null || !quiz) return;
+    const ok = selected === quiz.resposta;
+    setAcertou(ok);
+    if (!ok) {
+      setVidas((v) => Math.max(0, v - 1));
+      return;
+    }
+    if (!isLastQuiz) {
+      // Revela o acerto; o botão Continuar avança para a próxima pergunta.
+      return;
+    }
+    void concederXp();
+  }
+
+  function avancarQuiz() {
+    setQuizIndex((i) => i + 1);
+    setSelected(null);
+    setAcertou(null);
   }
 
   return (
@@ -175,50 +188,39 @@ function LicaoPage() {
             prose-pre:rounded-xl prose-pre:border prose-pre:border-border prose-pre:bg-background prose-pre:p-4
             prose-strong:text-foreground prose-strong:font-black prose-strong:text-[20px] prose-li:marker:text-success
             [&_li>b]:block [&_li>b]:text-[20px] [&_li>b]:font-black [&_li>b]:mb-1.5"
-          dangerouslySetInnerHTML={{ __html: licao.conteudo_teorico || "" }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(licao.conteudo_teorico || "") }}
         />
 
       </Card>
 
-      {/* Editor de código */}
-      <Card className="overflow-hidden p-0">
-        <div className="flex items-center justify-between border-b border-border bg-secondary/40 px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-destructive" />
-            <span className="h-3 w-3 rounded-full bg-warning" />
-            <span className="h-3 w-3 rounded-full bg-success" />
-            <span className="ml-2 font-mono text-xs text-muted-foreground">editor</span>
-          </div>
-          <Button
-            size="sm"
-            className="h-8 bg-success font-bold text-success-foreground hover:bg-success/90"
-            onClick={() => setSaida(codigo.trim() ? "▶ Código enviado para o ambiente isolado." : "Escreva algo antes de executar.")}
-          >
-            <Play className="mr-1 h-3.5 w-3.5" /> Executar
-          </Button>
-        </div>
-        <textarea
-          value={codigo}
-          onChange={(e) => setCodigo(e.target.value)}
-          spellCheck={false}
-          className="min-h-[220px] w-full resize-y bg-background p-4 font-mono text-sm text-foreground outline-none"
-        />
-        {saida && (
-          <div className="border-t border-border bg-secondary/30 px-4 py-3 font-mono text-xs text-muted-foreground">
-            {saida}
-          </div>
-        )}
-      </Card>
+      {/* Editor de código — execução real em iframe sandbox */}
+      <div>
+        <h2 className="mb-3 text-xl font-black">Mão no código</h2>
+        <Card className="overflow-hidden p-0">
+          <CodeExecutor
+            key={licao.id}
+            language={exercise.language}
+            fileName={exercise.fileName}
+            initialCode={exercise.starterCode}
+            expectedOutput={exercise.expectedOutput}
+            mission={exercise.mission}
+            onVerified={() => void concederXp()}
+          />
+        </Card>
+      </div>
 
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        Seu código é avaliado em ambiente isolado. Cada aula concede XP apenas uma vez. Errar custa um coração.
+        Seu código roda num ambiente isolado, sem acesso a esta página. Completar a missão ou acertar o quiz
+        concede o XP da aula — uma vez só. Errar no quiz custa um coração.
       </p>
 
       {/* Quiz */}
       {quiz && (
         <Card className={`p-6 ${acertou === false ? "animate-shake border-destructive/50" : ""}`}>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pergunta</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Pergunta {quizIndex + 1} de {quizzes.length}
+          </p>
           <h2 className="mb-5 text-xl font-bold">{quiz.pergunta}</h2>
           <div className="space-y-3">
             {quiz.opcoes.map((opt, i) => {
@@ -263,14 +265,22 @@ function LicaoPage() {
             <div className="mt-6 space-y-3">
               <div className={`rounded-xl p-4 text-center font-bold ${acertou ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive"}`}>
                 {acertou ? (
-                  <>🎉 Mandou bem! <span className="ml-2 inline-flex items-center gap-1"><Zap className="h-4 w-4" /> +{xpGanho} XP</span></>
+                  isLastQuiz ? (
+                    <>🎉 Mandou bem! <span className="ml-2 inline-flex items-center gap-1"><Zap className="h-4 w-4" /> +{xpGanho} XP</span></>
+                  ) : (
+                    <>🎉 Isso aí! Próxima pergunta quando você estiver pronto.</>
+                  )
                 ) : (
                   <>Quase! A resposta certa é <b>{String.fromCharCode(65 + quiz.resposta)}</b>.</>
                 )}
               </div>
+              {acertou && quiz.explicacao && (
+                <p className="rounded-xl bg-secondary/40 p-4 text-sm text-muted-foreground">{quiz.explicacao}</p>
+              )}
               <Button
                 onClick={() => {
-                  if (acertou) navigate({ to: "/trilha/$slug", params: { slug: trilhaSlug } });
+                  if (acertou && !isLastQuiz) avancarQuiz();
+                  else if (acertou) navigate({ to: "/trilha/$slug", params: { slug: trilhaSlug } });
                   else { setSelected(null); setAcertou(null); }
                 }}
                 className={`w-full font-bold ${acertou ? "bg-success text-success-foreground" : "bg-primary"}`}

@@ -9,6 +9,11 @@ lerna-debug.log*
 
 node_modules
 dist
+
+# Segredos — nunca versionar (.env.example é o único permitido)
+.env
+.env.*
+!.env.example
 dist-ssr
 .output
 .vinxi
