@@ -1,11 +1,15 @@
 export type CodeExercise = {
-  language: "python" | "javascript";
+  language: "python" | "javascript" | "html";
   fileName: string;
   starterCode: string;
   /** Saída exata esperada (trim) para o botão Verificar. Sem saída esperada, é só execução livre. */
   expectedOutput?: string;
+  /** Para HTML/CSS: trecho que precisa existir no código para o Verificar passar. */
+  expectedContains?: string;
   mission: string;
 };
+
+const HTML_SLUGS = new Set(["html-estrutura", "css-estilo", "responsivo-basico"]);
 
 type LessonLike = {
   slug?: string | null;
@@ -13,6 +17,7 @@ type LessonLike = {
   linguagem?: string | null;
   starter_code?: string | null;
   saida_esperada?: string | null;
+  expected_contains?: string | null;
 };
 
 /**
@@ -104,13 +109,40 @@ export function exerciseForLesson(licao: LessonLike): CodeExercise {
       expectedOutput: "True",
       mission: "Imprima o resultado de comparar se 18 é maior ou igual a 18.",
     },
+    "html-estrutura": {
+      starterCode:
+        '<!doctype html>\n<html lang="pt-BR">\n<body>\n  <!-- monte: <header> com <h1>, e <main> com um <p> -->\n</body>\n</html>\n',
+      expectedContains: "<header>",
+      mission: "Monte a estrutura da página: um header com h1 e um main com um parágrafo. Veja o resultado no preview.",
+    },
+    "css-estilo": {
+      starterCode:
+        '<!doctype html>\n<html lang="pt-BR">\n<head>\n<style>\n  h1 { /* pinte o título de azul */ }\n</style>\n</head>\n<body>\n  <h1>Minha página</h1>\n</body>\n</html>\n',
+      expectedContains: "color:",
+      mission: "Estilize o h1 com uma cor (color:) e veja o preview mudar.",
+    },
+    "responsivo-basico": {
+      starterCode:
+        '<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<style>\n  h1 { font-size: 32px; }\n  /* adicione uma regra @media para telas até 600px */\n</style>\n</head>\n<body>\n  <h1>Minha página</h1>\n</body>\n</html>\n',
+      expectedContains: "@media",
+      mission: "Adicione uma media query (@media) que reduz o título em telas estreitas.",
+    },
+    "javascript-na-web": {
+      starterCode:
+        'const p = document.createElement("p");\np.textContent = "Olá, DOM!";\ndocument.body.appendChild(p);\n\n// imprima o texto do parágrafo criado\n',
+      expectedOutput: "Olá, DOM!",
+      mission: "Depois de criar o elemento, imprima o texto dele com console.log.",
+    },
   };
 
   const fromSlug = licao.slug
     ? byTrilhaSlug[`${trilhaSlug}:${licao.slug}`] || bySlug[licao.slug]
     : undefined;
-  const starterCode = licao.starter_code || fromSlug?.starterCode || defaultStarter(lang);
-  const expectedOutput = licao.saida_esperada || fromSlug?.expectedOutput || undefined;
+  const isHtml = licao.linguagem === "html" || (licao.slug ? HTML_SLUGS.has(licao.slug) : false);
+  const language: CodeExercise["language"] = isHtml ? "html" : lang;
+  const starterCode = licao.starter_code || fromSlug?.starterCode || defaultStarter(language === "javascript" ? "javascript" : "python");
+  const expectedOutput = isHtml ? undefined : licao.saida_esperada || fromSlug?.expectedOutput || undefined;
+  const expectedContains = isHtml ? licao.expected_contains || fromSlug?.expectedContains || undefined : undefined;
   const mission =
     fromSlug?.mission ||
     (expectedOutput
@@ -118,10 +150,11 @@ export function exerciseForLesson(licao: LessonLike): CodeExercise {
       : "Escreva um programa, execute e observe a saída.");
 
   return {
-    language: lang,
-    fileName: lang === "python" ? "main.py" : "main.js",
+    language,
+    fileName: language === "python" ? "main.py" : language === "html" ? "index.html" : "main.js",
     starterCode,
     expectedOutput,
+    expectedContains,
     mission,
   };
 }

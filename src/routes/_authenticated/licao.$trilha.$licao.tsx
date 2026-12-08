@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import { nivelDaLicao } from "@/components/trilha-ui";
 import { CodeExecutor } from "@/components/code-executor";
+import { GitSimulator } from "@/components/git-simulator";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { normalizeQuiz } from "@/lib/quiz";
 import { exerciseForLesson } from "@/lib/curriculum";
@@ -203,6 +204,7 @@ function LicaoPage() {
             fileName={exercise.fileName}
             initialCode={exercise.starterCode}
             expectedOutput={exercise.expectedOutput}
+            expectedContains={exercise.expectedContains}
             mission={exercise.mission}
             onVerified={() => void concederXp()}
           />
@@ -214,6 +216,18 @@ function LicaoPage() {
         Seu código roda num ambiente isolado, sem acesso a esta página. Completar a missão ou acertar o quiz
         concede o XP da aula — uma vez só. Errar no quiz custa um coração.
       </p>
+
+      {licao.slug === "branches" && (
+        <div>
+          <h2 className="mb-3 text-xl font-black">Simulador: branches e merge</h2>
+          <Card className="overflow-hidden p-0">
+            <GitSimulator onCompleted={() => void concederXp()} />
+          </Card>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Complete o fluxo no simulador (branch → commit → merge) para ganhar o XP desta aula também.
+          </p>
+        </div>
+      )}
 
       {/* Quiz */}
       {quiz && (

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { CheckCircle2, CircleAlert, Loader2, Play, RotateCcw, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type CodeLanguage = "python" | "javascript";
+export type CodeLanguage = "python" | "javascript" | "html";
 
 type RunStatus = "idle" | "running" | "done" | "passed" | "failed" | "error";
 
@@ -57,6 +57,7 @@ export function CodeExecutor({
   fileName,
   initialCode,
   expectedOutput,
+  expectedContains,
   mission,
   onVerified,
 }: {
@@ -64,6 +65,7 @@ export function CodeExecutor({
   fileName: string;
   initialCode: string;
   expectedOutput?: string;
+  expectedContains?: string;
   mission?: string;
   onVerified?: () => void;
 }) {
@@ -72,12 +74,14 @@ export function CodeExecutor({
   const [status, setStatus] = useState<RunStatus>("idle");
   const [frameKey, setFrameKey] = useState(0);
   const [doc, setDoc] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
 
   const pendingRef = useRef<{ runId: number; verify: boolean } | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const isPython = language === "python";
+  const isHtml = language === "html";
   const timeoutMs = isPython ? PY_TIMEOUT_MS : JS_TIMEOUT_MS;
 
   function clearTimer() {
@@ -127,6 +131,22 @@ export function CodeExecutor({
     if (!code.trim()) {
       setStatus("error");
       setOutput("Escreva algum código antes de executar.");
+      return;
+    }
+    if (isHtml) {
+      const wrappedDoc = /^\s*(<!doctype|<html)/i.test(code) ? code : `<!doctype html><html><body>${code}</body></html>`;
+      setPreview(wrappedDoc);
+      setOutput("Pré-visualização atualizada abaixo.");
+      if (verify && expectedContains !== undefined) {
+        if (code.includes(expectedContains)) {
+          setStatus("passed");
+          onVerified?.();
+        } else {
+          setStatus("failed");
+        }
+      } else {
+        setStatus("done");
+      }
       return;
     }
     const runId = Date.now();
@@ -181,7 +201,7 @@ export function CodeExecutor({
           <span className="h-3 w-3 rounded-full bg-warning" />
           <span className="h-3 w-3 rounded-full bg-success" />
           <span className="ml-2 font-mono text-xs text-muted-foreground">
-            {fileName} · {isPython ? "Python" : "JavaScript"}
+            {fileName} · {isPython ? "Python" : isHtml ? "HTML/CSS" : "JavaScript"}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -197,7 +217,7 @@ export function CodeExecutor({
             {running ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Play className="mr-1 h-3.5 w-3.5" />}
             Executar
           </Button>
-          {expectedOutput !== undefined && (
+          {(expectedOutput !== undefined || expectedContains !== undefined) && (
             <Button size="sm" className="h-8 bg-gradient-primary font-bold" onClick={() => run(true)} disabled={running}>
               <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Verificar
             </Button>
@@ -219,6 +239,15 @@ export function CodeExecutor({
         aria-label="Editor de código"
         className="min-h-[220px] w-full resize-y bg-background p-4 font-mono text-sm leading-6 text-foreground outline-none"
       />
+
+      {isHtml && preview !== null && (
+        <div className="border-t border-border">
+          <p className="bg-secondary/30 px-4 py-1.5 font-mono text-[11px] font-bold text-muted-foreground">
+            PREVIEW — como o navegador vê
+          </p>
+          <iframe title="Pré-visualização da página" sandbox="" srcDoc={preview} className="h-72 w-full bg-white" />
+        </div>
+      )}
 
       {doc && (
         <iframe
@@ -251,10 +280,16 @@ export function CodeExecutor({
               <span className="mb-1 flex items-center gap-1.5 font-sans font-bold">
                 {status === "passed" && (
                   <>
-                    <CheckCircle2 className="h-4 w-4" /> Missão cumprida — saída correta!
+                    <CheckCircle2 className="h-4 w-4" /> Missão cumprida — {isHtml ? "critério encontrado no código!" : "saída correta!"}
                   </>
                 )}
-                {status === "failed" && (
+                {status === "failed" && isHtml && (
+                  <>
+                    <XCircle className="h-4 w-4" /> Falta o critério no código: inclua
+                    <code className="ml-1 rounded bg-background/60 px-1.5 py-0.5">{expectedContains}</code>
+                  </>
+                )}
+                {status === "failed" && !isHtml && (
                   <>
                     <XCircle className="h-4 w-4" /> Saída diferente da esperada. Esperado:
                     <code className="ml-1 rounded bg-background/60 px-1.5 py-0.5">{expectedOutput}</code>
@@ -274,7 +309,9 @@ export function CodeExecutor({
       )}
 
       <p className="border-t border-border bg-secondary/20 px-4 py-2 text-[11px] text-muted-foreground">
-        O código roda num iframe isolado (sandbox sem acesso a esta página), com interrupção por tempo limite.
+        {isHtml
+          ? "O preview roda num iframe sem scripts, isolado desta página."
+          : "O código roda num iframe isolado (sandbox sem acesso a esta página), com interrupção por tempo limite."}
         {isPython ? " Na primeira execução o Python carrega via Pyodide (pode levar alguns segundos)." : ""}
       </p>
     </div>
