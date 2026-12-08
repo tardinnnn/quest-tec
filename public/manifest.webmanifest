@@ -1,0 +1,14 @@
+{
+  "name": "NerdQuest — Aprenda tecnologia jogando",
+  "short_name": "NerdQuest",
+  "description": "Plataforma gamificada para aprender programação: trilhas, XP, streaks e editor de código no navegador.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0614",
+  "theme_color": "#7c3aed",
+  "icons": [
+    { "src": "/favicon.ico", "sizes": "any", "type": "image/x-icon" }
+  ]
+}

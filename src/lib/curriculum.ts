@@ -177,6 +177,40 @@ export function exerciseForLesson(licao: LessonLike): CodeExercise {
       starterCode: 'console.log("Tecnologia nova não é sinônimo de tecnologia útil");\n',
       mission: "Reflita: o código ao lado roda, mas o exercício real é separar hype de evidência no quiz.",
     },
+    "design-thinking-inovacao": {
+      starterCode: 'console.log("Empatia → definição → ideação → protótipo → teste");\n',
+      mission: "O código ao lado é só um lembrete: o exercício real é responder o quiz sobre o processo.",
+    },
+    "figma-a-assets": {
+      starterCode: '// A missão principal desta aula está no lab de protótipo abaixo.\nconsole.log("Clique no título, no card e no CTA para extrair a especificação");\n',
+      mission: "Identifique título, card e botão primário no protótipo e extraia a especificação.",
+    },
+    "design-systems": {
+      starterCode: '// A missão principal desta aula está no playground abaixo.\nconsole.log("Escolha a variante certa para cada cenário");\n',
+      mission: "Acerte as 3 escolhas de variante no playground do Design System.",
+    },
+    "estado-global-app": {
+      starterCode:
+        'let estado = 0;\nfunction reducer(estado, acao) {\n  // se a acao for "inc", retorne estado + 1; senao retorne o estado atual\n}\n\nestado = reducer(estado, "inc");\nestado = reducer(estado, "inc");\nconsole.log(estado);\n',
+      expectedOutput: "2",
+      mission: "Complete o reducer: duas ações \"inc\" devem levar o estado de 0 a 2.",
+    },
+    "pwa-instalavel": {
+      starterCode:
+        'const manifest = { name: "NerdQuest", short_name: "NerdQuest", start_url: "/" };\n\n// adicione display: "standalone" ao manifest e imprima manifest.display\n',
+      expectedOutput: "standalone",
+      mission: "Adicione a propriedade display com valor \"standalone\" e imprima manifest.display.",
+    },
+    "offline-first": {
+      starterCode:
+        'const cacheLocal = { perfil: "dados-do-perfil" };\n\n// imprima o perfil vindo do cache, ou "sem-rede" se nao existir\n',
+      expectedOutput: "dados-do-perfil",
+      mission: "Leia do cache local com fallback: imprima o perfil em cache, ou \"sem-rede\" se não houver.",
+    },
+    "mobile-multiplataforma": {
+      starterCode: 'console.log("PWA, híbrido, cross-platform ou nativo: o contexto manda");\n',
+      mission: "Reflita sobre o contexto (equipe, orçamento, performance) e responda o quiz.",
+    },
     "javascript-na-web": {
       starterCode:
         'const p = document.createElement("p");\np.textContent = "Olá, DOM!";\ndocument.body.appendChild(p);\n\n// imprima o texto do parágrafo criado\n',

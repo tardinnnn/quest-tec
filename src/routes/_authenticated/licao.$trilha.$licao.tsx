@@ -15,6 +15,8 @@ import { GitSimulator } from "@/components/git-simulator";
 import { ApiSimulator } from "@/components/api-simulator";
 import { CiSimulator } from "@/components/ci-simulator";
 import { DockerLab } from "@/components/docker-lab";
+import { FigmaLab } from "@/components/figma-lab";
+import { DesignSystemLab } from "@/components/design-system-lab";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { normalizeQuiz } from "@/lib/quiz";
 import { exerciseForLesson } from "@/lib/curriculum";
@@ -326,6 +328,26 @@ function LicaoPage() {
             <DockerLab onCompleted={() => void concederXp()} />
           </Card>
           <p className="mt-2 text-xs text-muted-foreground">Valide o compose com os 4 itens para ganhar o XP desta aula também.</p>
+        </div>
+      )}
+
+      {licao.slug === "figma-a-assets" && (
+        <div>
+          <h2 className="mb-3 text-xl font-black">Lab: leitura de protótipo</h2>
+          <Card className="overflow-hidden p-0">
+            <FigmaLab onCompleted={() => void concederXp()} />
+          </Card>
+          <p className="mt-2 text-xs text-muted-foreground">Identifique os elementos e extraia a especificação para ganhar o XP desta aula também.</p>
+        </div>
+      )}
+
+      {licao.slug === "design-systems" && (
+        <div>
+          <h2 className="mb-3 text-xl font-black">Playground: variantes do Design System</h2>
+          <Card className="overflow-hidden p-0">
+            <DesignSystemLab onCompleted={() => void concederXp()} />
+          </Card>
+          <p className="mt-2 text-xs text-muted-foreground">Acerte os 3 cenários para ganhar o XP desta aula também.</p>
         </div>
       )}
 
