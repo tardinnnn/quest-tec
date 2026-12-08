@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, Link, useNavigate } from "@tanstack/react-rout
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sparkles, Home, Flame, Users, User, LogOut, Zap, Wand2 } from "lucide-react";
+import { Sparkles, Home, Flame, Users, User, LogOut, Zap, Wand2, Rocket, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -120,6 +120,12 @@ function AuthedLayout() {
                 <Button size="sm" variant="ghost" title="Arsenal"><Wand2 className="h-4 w-4" /></Button>
               </Link>
             )}
+            <Link to="/projeto" className="hidden sm:block">
+              <Button size="sm" variant="ghost" title="Projeto Final"><Rocket className="h-4 w-4" /></Button>
+            </Link>
+            <Link to="/ranking" className="hidden sm:block">
+              <Button size="sm" variant="ghost" title="Ranking"><Trophy className="h-4 w-4" /></Button>
+            </Link>
             <Link to="/perfil"><Button size="sm" variant="ghost"><User className="h-4 w-4" /></Button></Link>
 
             <Button size="sm" variant="ghost" onClick={handleSignOut}><LogOut className="h-4 w-4" /></Button>
@@ -141,6 +147,8 @@ function AuthedLayout() {
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/50 bg-background/95 backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-md justify-around px-4 py-2">
           <NavItem to="/dashboard" icon={Home} label="Trilhas" />
+          <NavItem to="/projeto" icon={Rocket} label="Projeto" />
+          <NavItem to="/ranking" icon={Trophy} label="Ranking" />
           {isAdmin && <NavItem to="/arsenal" icon={Wand2} label="Arsenal" />}
           <NavItem to="/feed" icon={Users} label="Feed" />
           <NavItem to="/perfil" icon={User} label="Perfil" />

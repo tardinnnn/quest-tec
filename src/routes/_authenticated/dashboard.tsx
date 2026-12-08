@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Flame, BookOpen, ArrowRight } from "lucide-react";
+import { Flame, BookOpen, ArrowRight, Award, Rocket, Trophy } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { TrilhaCard } from "@/components/trilha-ui";
 
@@ -58,6 +58,24 @@ function Dashboard() {
           </div>
         </div>
       </Card>
+
+      <section className="grid gap-3 sm:grid-cols-3">
+        {[
+          { to: "/projeto" as const, icon: Rocket, titulo: "Projeto Final", desc: "Junte tudo num MVP ponta a ponta e emita o certificado." },
+          { to: "/ranking" as const, icon: Trophy, titulo: "Ranking semanal", desc: "Quem ganhou mais XP nos últimos 7 dias?" },
+          { to: "/perfil" as const, icon: Award, titulo: "Certificados", desc: "Conclua uma trilha inteira e emita seu certificado." },
+        ].map(({ to, icon: Icon, titulo, desc }) => (
+          <Link key={to} to={to} className="group block">
+            <Card className="h-full p-4 transition group-hover:-translate-y-0.5 group-hover:border-primary/50">
+              <div className="mb-2 grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary">
+                <Icon className="h-5 w-5" />
+              </div>
+              <p className="font-black">{titulo}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{desc}</p>
+            </Card>
+          </Link>
+        ))}
+      </section>
 
       <section className="animate-fade-in">
         <div className="mb-3 flex items-center justify-between">

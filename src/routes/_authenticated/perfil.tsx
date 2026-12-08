@@ -1,9 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Flame, Zap, Trophy, Calendar, Crown } from "lucide-react";
+import { Flame, Zap, Trophy, Award, Crown } from "lucide-react";
+import { toast } from "sonner";
+import { gerarCodigoCertificado } from "@/lib/carreiras";
 
 export const Route = createFileRoute("/_authenticated/perfil")({
   head: () => ({ meta: [{ title: "Perfil — NerdQuest" }] }),
@@ -20,12 +24,60 @@ function xpAcumulado(nivel: number) {
   return total;
 }
 
+type Certificado = {
+  id: string;
+  slug: string;
+  titulo: string;
+  codigo: string;
+  emitido_em: string;
+};
+
 function PerfilPage() {
   const { userId } = Route.useRouteContext();
+  const qc = useQueryClient();
+  const [emitindoSlug, setEmitindoSlug] = useState<string | null>(null);
 
   const { data: profile, isLoading: perfilLoading } = useQuery({
     queryKey: ["profile", userId],
     queryFn: async () => (await supabase.from("profiles").select("*").eq("id", userId).maybeSingle()).data,
+  });
+
+  const { data: trilhasProgresso } = useQuery({
+    queryKey: ["trilhas_progresso_cert", userId],
+    queryFn: async () => {
+      const [trilhasRes, xpRes] = await Promise.all([
+        supabase.from("trilhas").select("id, slug, titulo, cor, licoes(id)").eq("ativo", true).order("ordem"),
+        supabase.from("xp_events").select("atividade_ref").eq("user_id", userId).eq("atividade_tipo", "licao_completa"),
+      ]);
+      if (trilhasRes.error) throw trilhasRes.error;
+      const feitos = new Set((xpRes.data ?? []).map((d) => d.atividade_ref));
+      return (trilhasRes.data ?? []).map((t: any) => {
+        const ids: string[] = (t.licoes ?? []).map((l: any) => l.id);
+        const feitas = ids.filter((id) => feitos.has(id)).length;
+        return {
+          id: t.id,
+          slug: t.slug,
+          titulo: t.titulo,
+          cor: t.cor,
+          total: ids.length,
+          feitas,
+          pct: ids.length ? Math.round((feitas / ids.length) * 100) : 0,
+        };
+      });
+    },
+  });
+
+  const { data: certificados } = useQuery({
+    queryKey: ["certificados", userId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("certificados")
+        .select("id, slug, titulo, codigo, emitido_em")
+        .eq("user_id", userId)
+        .order("emitido_em", { ascending: false });
+      if (error) return [] as Certificado[];
+      return (data ?? []) as Certificado[];
+    },
   });
 
   const { data: ranking } = useQuery({
@@ -52,6 +104,36 @@ function PerfilPage() {
 
   const trialActive = profile.tier === "trial" && new Date(profile.trial_ends_at) > new Date();
   const tierLabel = profile.tier === "premium" ? "Premium" : trialActive ? "Trial" : "Free";
+
+  const certPorSlug = new Map((certificados ?? []).map((c) => [c.slug, c]));
+
+  async function emitirCertificado(trilha: { id: string; slug: string; titulo: string }) {
+    if (emitindoSlug) return;
+    setEmitindoSlug(trilha.slug);
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    await supabase.rpc("conceder_xp", {
+      _atividade_tipo: "certificado_trilha",
+      _atividade_ref: trilha.slug,
+      _xp: 50,
+      _client_tz: tz,
+    });
+    const codigo = gerarCodigoCertificado();
+    const { error } = await (supabase as any).from("certificados").insert({
+      user_id: userId,
+      trilha_id: trilha.id,
+      slug: trilha.slug,
+      titulo: trilha.titulo,
+      codigo,
+    });
+    setEmitindoSlug(null);
+    if (error) {
+      toast.error("Não foi possível emitir o certificado agora.");
+      return;
+    }
+    toast.success("🎓 Certificado emitido! +50 XP");
+    qc.invalidateQueries({ queryKey: ["certificados", userId] });
+    qc.invalidateQueries({ queryKey: ["profile", userId] });
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -88,6 +170,77 @@ function PerfilPage() {
         <StatCard icon={Flame}  label="Streak"   value={profile.streak_atual} color="text-warning" />
         <StatCard icon={Trophy} label="Recorde"  value={profile.streak_maximo} color="text-success" />
       </div>
+
+      <Card className="p-5" >
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-lg font-black">
+            <Award className="h-5 w-5 text-primary" /> Meus certificados
+          </h2>
+          <span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-bold text-primary">
+            {certificados?.length ?? 0} emitido{(certificados?.length ?? 0) !== 1 ? "s" : ""}
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          {trilhasProgresso?.map((t) => {
+            const cert = certPorSlug.get(t.slug);
+            const completa = t.total > 0 && t.pct === 100;
+            return (
+              <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-secondary/20 px-3 py-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-primary-foreground" style={{ background: `linear-gradient(135deg, ${t.cor}, ${t.cor}99)` }}>
+                  <Award className="h-4 w-4" />
+                </span>
+                <div className="min-w-[140px] flex-1">
+                  <p className="truncate text-sm font-bold">{t.titulo}</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <Progress value={t.pct} className="h-1.5 flex-1" />
+                    <span className="text-[11px] font-bold text-muted-foreground">
+                      {t.feitas}/{t.total} · {t.pct}%
+                    </span>
+                  </div>
+                </div>
+                {cert ? (
+                  <span className="rounded-full bg-success/15 px-2.5 py-1 font-mono text-[11px] font-black text-success">
+                    {cert.codigo}
+                  </span>
+                ) : completa ? (
+                  <Button
+                    size="sm"
+                    className="bg-gradient-primary font-bold"
+                    onClick={() => void emitirCertificado(t)}
+                    disabled={emitindoSlug === t.slug}
+                  >
+                    {emitindoSlug === t.slug ? "Emitindo…" : "Emitir certificado"}
+                  </Button>
+                ) : (
+                  <Link to="/trilha/$slug" params={{ slug: t.slug }} className="text-xs font-bold text-primary hover:underline">
+                    continuar →
+                  </Link>
+                )}
+              </div>
+            );
+          })}
+          {!trilhasProgresso && <p className="text-sm text-muted-foreground">Carregando progresso das trilhas…</p>}
+        </div>
+
+        {(certificados?.length ?? 0) > 0 && (
+          <div className="mt-4 border-t border-border/60 pt-3">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Emitidos</p>
+            <div className="space-y-1.5">
+              {certificados!.map((c) => (
+                <p key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
+                  <Award className="h-4 w-4 shrink-0 text-success" />
+                  <span className="font-semibold">{c.titulo}</span>
+                  <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px]">{c.codigo}</code>
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(c.emitido_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })}
+                  </span>
+                </p>
+              ))}
+            </div>
+          </div>
+        )}
+      </Card>
 
       <Card className="p-5">
         <h2 className="mb-4 flex items-center gap-2 text-lg font-black">

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Award } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { LicaoRow, TrilhaIconTile } from "@/components/trilha-ui";
@@ -90,6 +90,18 @@ function TrilhaPage() {
         </div>
         <Progress value={pct} className="mt-4 h-2" />
       </Card>
+
+      {licoes.length > 0 && pct === 100 && (
+        <Card className="flex flex-wrap items-center gap-3 border-success/40 bg-success/10 p-4">
+          <Award className="h-6 w-6 shrink-0 text-success" />
+          <p className="min-w-[200px] flex-1 text-sm font-bold text-success">
+            Trilha concluída! Emita seu certificado com código verificável no perfil.
+          </p>
+          <Link to="/perfil" className="rounded-lg bg-success px-3 py-2 text-sm font-black text-success-foreground hover:bg-success/90">
+            Emitir certificado
+          </Link>
+        </Card>
+      )}
 
       <div className="space-y-3">
         {licoes.map((l: any, i: number) => {
